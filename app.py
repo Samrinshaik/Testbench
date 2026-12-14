@@ -67,6 +67,7 @@ def kgf_to_newton(thrust_kgf):
 # TWO-STAGE PREDICTION SYSTEM
 # ============================================================
 
+
 def predict_thrust_system(
     voltage,
     current,
@@ -74,6 +75,47 @@ def predict_thrust_system(
     diameter,
     pitch
 ):
+    # STAGE 1 — ELECTRICAL MODEL
+    electrical_input = pd.DataFrame([{
+        "Voltage": voltage,
+        "Current": current,
+        "KV": kv
+    }])
+
+    # Electrical model predicts Hz, not RPM
+    predicted_rpm_hz = elec_model.predict(
+        electrical_input
+    )[0]
+
+    # STAGE 2 — AERODYNAMIC MODEL
+
+    # Convert propeller dimensions into metres
+    diameter_m = diameter * 0.0254
+    pitch_m = pitch * 0.0254
+
+    # Calculate n²D⁴ using Hz and metres
+    n2D4 = (
+        (predicted_rpm_hz ** 2)
+        * (diameter_m ** 4)
+    )
+
+    aerodynamic_input = pd.DataFrame([{
+        "RPM": predicted_rpm_hz,
+        "Diameter": diameter_m,
+        "Pitch": pitch_m,
+        "n2D4": n2D4
+    }])
+
+    # Model directly predicts thrust in Newtons
+    predicted_thrust_N = aero_model.predict(
+        aerodynamic_input
+    )[0]
+
+    # Convert Hz back to RPM for display
+    predicted_rpm = predicted_rpm_hz * 60
+
+    return predicted_rpm, predicted_thrust_N
+
 
     # ========================================================
     # STAGE 1 — ELECTRICAL MODEL
